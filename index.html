@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nano Banana 3 中文導讀（非官方）</title>
+<meta name="description" content="一頁看懂 Google DeepMind 的 Nano Banana 3 圖像模型：互動編輯、向量圖形、八大能力、創作工作流程、評測數據，官網範例全收錄。">
+<meta name="theme-color" content="#0e0e10">
+<meta property="og:title" content="Nano Banana 3 中文導讀">
+<meta property="og:description" content="一頁看懂 Nano Banana 3：互動編輯、SVG 向量、八大能力與官網全部範例。">
+<meta property="og:image" content="https://lh3.googleusercontent.com/wgJxE55gCFvkpAbR-NM6eTTSihxtcY3NACgq9hWBnNhhaZDhx36BmW5Tt-UGFTqkKKuzpGpRvye9LynFgXLBhiD1pQg2rEK91DpPY-j_HMjCLj0=w1200">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0e10; --card:#151518; --surface:#191919; --line:#2a2a30;
+  --text:#efefef; --text2:#a3a3ab; --text3:#74747c;
+  --banana:#ffd84d; --banana2:#f5b800;
+  --s1:#d28e05; --s2:#338ced; --s3:#e24d8b;
+  --W:min(100vw, calc(100svh * 9 / 16));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;justify-content:center;overflow:hidden;
+  background:radial-gradient(1200px 600px at 20% 10%,#2a2410 0%,transparent 60%),radial-gradient(900px 600px at 90% 90%,#10182a 0%,transparent 60%),var(--bg)}
+a{color:var(--banana)}
+.en{font-family:"Space Grotesk","Noto Sans TC",sans-serif}
+
+/* ===== 9:16 frame ===== */
+#frame{position:relative;width:var(--W);height:100svh;background:var(--card);box-shadow:0 0 0 1px #222,0 30px 80px #000a;overflow:hidden}
+#deck{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#deck::-webkit-scrollbar{display:none}
+.card{position:relative;height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;
+  padding:calc(var(--W)*.135) calc(var(--W)*.055) calc(var(--W)*.06);overflow:hidden;gap:calc(var(--W)*.028)}
+.card.flush{padding:0}
+
+/* top bar */
+#bar{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;
+  padding:calc(var(--W)*.03) calc(var(--W)*.045);font-size:calc(var(--W)*.032);
+  background:linear-gradient(#0e0e10ee,#0e0e1000);pointer-events:none}
+#bar>*{pointer-events:auto}
+#bar .logo{font-weight:900;letter-spacing:.02em}
+#bar .logo b{color:var(--banana)}
+#bar .count{margin-left:auto;color:var(--text2);font-variant-numeric:tabular-nums}
+#bar button{background:#ffffff14;border:1px solid #ffffff22;color:var(--text);border-radius:99px;padding:.35em .9em;font:inherit;cursor:pointer}
+#prog{position:absolute;left:0;top:0;height:3px;background:var(--banana);z-index:21;transition:width .3s}
+
+/* typography */
+.kicker{font-size:calc(var(--W)*.03);letter-spacing:.12em;color:var(--banana);font-weight:700}
+.kicker .num{display:inline-block;background:var(--banana);color:#111;border-radius:4px;padding:0 .4em;margin-right:.5em}
+h1{font-size:calc(var(--W)*.115);line-height:1.02;font-weight:900;letter-spacing:-.01em}
+h2{font-size:calc(var(--W)*.066);line-height:1.2;font-weight:900}
+h2 small{display:block;font-size:.48em;color:var(--text2);font-weight:500;margin-top:.25em;letter-spacing:.02em}
+p,.p{font-size:calc(var(--W)*.036);line-height:1.6;color:#d8d8dd}
+.muted{color:var(--text2)}
+.tip{font-size:calc(var(--W)*.032);line-height:1.55;background:#ffd84d14;border:1px solid #ffd84d40;border-radius:12px;padding:.7em .9em;color:#f3e7b8}
+.tip::before{content:"💬 講解重點　";font-weight:700;color:var(--banana)}
+.grow{flex:1;min-height:0}
+.src{font-size:calc(var(--W)*.026);color:var(--text3)}
+
+/* media */
+.media{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;flex:none}
+.media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+.media.contain img,.media.contain video{object-fit:contain}
+
+/* carousel */
+.car{display:flex;flex-direction:column;gap:calc(var(--W)*.022);min-height:0}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:14px;flex:none}
+.strip::-webkit-scrollbar{display:none}
+.strip>.slide{flex:0 0 100%;scroll-snap-align:center;position:relative}
+.strip .slide .media{border-radius:14px}
+.ctrl{display:flex;align-items:center;gap:8px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.dots i{width:7px;height:7px;border-radius:9px;background:#ffffff30;transition:.25s;cursor:pointer}
+.dots i.on{background:var(--banana);width:20px}
+.arrows button{width:calc(var(--W)*.085);height:calc(var(--W)*.085);border-radius:50%;border:1px solid #ffffff2a;background:#ffffff10;color:var(--text);font-size:calc(var(--W)*.04);cursor:pointer}
+.arrows button:hover{background:#ffffff22}
+.cap{font-size:calc(var(--W)*.038);font-weight:700;line-height:1.4}
+.cap .n{color:var(--banana);margin-right:.4em;font-family:"Space Grotesk",sans-serif}
+.sub{font-size:calc(var(--W)*.031);color:var(--text2);line-height:1.55;margin-top:.3em}
+.inputs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center;margin-top:.5em}
+.inputs .lab{font-size:calc(var(--W)*.026);color:var(--banana);white-space:nowrap;border:1px solid #ffd84d55;border-radius:6px;padding:.15em .45em}
+.inputs img{height:calc(var(--W)*.12);border-radius:6px;flex:none;background:#000}
+.inputs .plus{color:var(--text2);font-size:calc(var(--W)*.04)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:calc(var(--W)*.03);padding:.4em .8em;border-radius:99px;border:1px solid #ffffff2a;background:#ffffff0d;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:.4em}
+.chip.on{background:var(--banana);color:#111;border-color:var(--banana);font-weight:700}
+.chip .sw{width:.9em;height:.9em;border-radius:50%;border:1px solid #0004}
+.row-label{font-size:calc(var(--W)*.027);color:var(--text2);margin-bottom:.35em}
+
+/* stacked crossfade */
+.xf{position:relative}
+.xf img{position:absolute;inset:0;transition:opacity .45s}
+.xf img.hide{opacity:0}
+
+/* layers 3D */
+.layers{perspective:1100px;aspect-ratio:4/3;background:radial-gradient(circle at 50% 40%,#1d1d22,#0a0a0c)}
+.layers .stack{position:absolute;left:0;right:0;top:50%;aspect-ratio:16/9;transform:translateY(-50%);transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.layers .stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.layers.exploded .stack{transform:translateY(-60%) rotateX(56deg) rotateZ(-32deg) scale(.56)}
+.layers.exploded .stack img{outline:1px solid #ffd84d66;background:#ffd84d05}
+.layers .stack img.off{opacity:0}
+
+/* hero */
+.hero{justify-content:flex-end}
+.hero .bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e0e1000 25%,#0e0e10cc 62%,#0e0e10 88%);z-index:1}
+.hero>*:not(.bgv){position:relative;z-index:2}
+.badge{display:inline-flex;gap:.5em;align-items:center;font-size:calc(var(--W)*.03);border:1px solid #ffffff33;border-radius:99px;padding:.3em .9em;background:#0006;width:max-content}
+.swipe{font-size:calc(var(--W)*.03);color:var(--text2);display:flex;align-items:center;gap:.5em}
+.swipe span{display:inline-block;animation:bob 1.6s infinite}
+@keyframes bob{50%{transform:translateY(5px)}}
+
+/* toc */
+.toc{display:grid;grid-template-columns:1fr;gap:6px;overflow-y:auto;min-height:0;scrollbar-width:thin}
+.toc a{display:flex;gap:.7em;align-items:baseline;text-decoration:none;color:var(--text);font-size:calc(var(--W)*.034);padding:.45em .7em;border-radius:10px;background:#ffffff08;border:1px solid #ffffff10}
+.toc a:hover{background:#ffd84d1a}
+.toc a .i{font-family:"Space Grotesk",sans-serif;color:var(--banana);min-width:1.6em}
+.toc a .g{margin-left:auto;font-size:.78em;color:var(--text3)}
+
+/* grid list */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{background:#ffffff08;border:1px solid #ffffff12;border-radius:12px;padding:.7em .8em}
+.mini b{display:block;font-size:calc(var(--W)*.034);margin-bottom:.2em}
+.mini span{font-size:calc(var(--W)*.028);color:var(--text2);line-height:1.45;display:block}
+
+/* quotes */
+.quote{font-size:calc(var(--W)*.04);line-height:1.6;font-weight:500}
+.quote::before{content:"“";color:var(--banana);font-size:2em;line-height:0;vertical-align:-.35em;margin-right:.1em}
+.who{margin-top:.6em;font-size:calc(var(--W)*.03);color:var(--text2)}
+.who b{color:var(--text)}
+.qbox{background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:1em 1.05em;min-height:calc(var(--W)*.62);display:flex;flex-direction:column;justify-content:center}
+
+/* chart */
+.viz{background:var(--surface);border-radius:14px;padding:.9em .9em .7em;border:1px solid #ffffff10}
+.legend{display:flex;flex-wrap:wrap;gap:.3em 1em;font-size:calc(var(--W)*.028);color:var(--text2);margin-bottom:.7em}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:.35em;vertical-align:-.05em}
+.grp{margin-bottom:.75em}
+.grp .gl{font-size:calc(var(--W)*.03);font-weight:700;margin-bottom:.3em;display:flex;justify-content:space-between}
+.grp .gl em{font-style:normal;font-weight:500;color:var(--text3);font-size:.9em}
+.bar{display:flex;align-items:center;gap:6px;height:calc(var(--W)*.04);margin-bottom:2px;position:relative}
+.bar .track{flex:1;height:100%;position:relative}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar .v{font-size:calc(var(--W)*.026);color:var(--text);font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+.bar .na{font-size:calc(var(--W)*.024);color:var(--text3)}
+.bar:hover .fill{filter:brightness(1.25)}
+.axisnote{font-size:calc(var(--W)*.024);color:var(--text3);margin-top:.2em}
+#tt{position:fixed;z-index:50;pointer-events:none;background:#000e;border:1px solid #ffffff30;border-radius:8px;padding:.4em .6em;font-size:13px;opacity:0;transition:opacity .15s;max-width:240px}
+table.t{width:100%;border-collapse:collapse;font-size:calc(var(--W)*.027)}
+table.t th,table.t td{padding:.35em .3em;border-bottom:1px solid #ffffff14;text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+
+/* products */
+.prods{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.prods a{text-decoration:none;color:var(--text);background:#ffffff08;border:1px solid #ffffff14;border-radius:12px;padding:.65em .75em;display:block}
+.prods a b{font-size:calc(var(--W)*.034);display:block}
+.prods a span{font-size:calc(var(--W)*.027);color:var(--text2);line-height:1.4;display:block;margin-top:.15em}
+.prods a:hover{border-color:var(--banana)}
+.cta{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-block;text-decoration:none;font-weight:700;font-size:calc(var(--W)*.034);padding:.65em 1.1em;border-radius:99px;background:var(--banana);color:#111}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid #ffffff44}
+
+/* menu overlay */
+#menu{position:absolute;inset:0;z-index:40;background:#0e0e10f2;backdrop-filter:blur(8px);display:none;flex-direction:column;padding:calc(var(--W)*.12) calc(var(--W)*.055) calc(var(--W)*.05);gap:10px}
+#menu.open{display:flex}
+#menu .close{position:absolute;right:calc(var(--W)*.045);top:calc(var(--W)*.03);font-size:calc(var(--W)*.034);background:#ffffff14;border:1px solid #ffffff22;color:var(--text);border-radius:99px;padding:.35em .9em;cursor:pointer}
+
+/* side hints on desktop */
+.side{position:fixed;bottom:24px;color:#6b6b73;font-size:13px;line-height:1.7}
+.side.l{left:24px}.side.r{right:24px;text-align:right}
+@media (max-aspect-ratio:3/4){.side{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="prog"></div>
+  <div id="bar">
+    <div class="logo en">Nano Banana <b>3</b> <span style="font-weight:500;color:var(--text2)">· 中文導讀</span></div>
+    <div class="count en" id="count">1 / 1</div>
+    <button id="menuBtn">目錄</button>
+  </div>
+  <div id="deck"></div>
+  <div id="menu"><button class="close" id="menuClose">關閉 ✕</button><h2>目錄</h2><div class="toc" id="toc2"></div></div>
+</div>
+<div class="side l">非官方中文導讀<br>素材版權屬 Google DeepMind</div>
+<div class="side r">↑ ↓ / 滑鼠滾輪：換頁<br>← → ：切換範例</div>
+<div id="tt"></div>
+
+<script>
+/* ============ helpers ============ */
+const IMG=(id,w=1080)=>`https://lh3.googleusercontent.com/${id}=w${w}-rw`;
+const IMGA=(id,w=1080)=>`https://lh3.googleusercontent.com/${id}=w${w}`; // keep alpha (png)
+const VID=p=>`https://storage.googleapis.com/gdm-deepmind-com-prod-public/media/${p}`;
+const OFFICIAL='https://deepmind.google/models/nano-banana/nano-banana-3/';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const img=(id,alt='',w=1080)=>`<img src="${IMG(id,w)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">`;
+const vid=(p,poster)=>`<video muted loop playsinline preload="none" data-src="${VID(p)}" ${poster?`poster="${IMG(poster,720)}"`:''}></video>`;
+
+/* ============ data ============ */
+const D={
+ hero:'cdt7WLfcY95qSoAp/nano-banana__landing-page__hero-bg__wip__261203_2560p.webm',
+ film:'uwpRY5kIsXgfeHEF/nano-banana__film__cutdown-loop__261208.webm',
+ precision:'9OslvbXKkBhq6QVO/rt-wm__nano-banana__editing__precision-editing__light__261208.webm',
+ edit:{green:['pBUZs9eWdkgDsEYRP25fiEwqZdHuIN46h3GNHqRkDcQNt_h08SS8z2hcrsM9UfELYfpqYF2jsj_BDLgEZYv0a2KfAQJLK_DCWeUK5RLkpMKcGBoj','fxlYE0CgPmG8lb27Jr2Z81dkgSWMQ_nYs9HIGm5TzwOwajiM8pWsa2Q5Mzg5uQZKvKrWjy9SgfU8S1ZlJywFOWlj44XHhTn5onOIRT6Qs6CL1CGp'],
+  red_spots:['TYINcuvT8u3OxK9UG-L-GweOJ3FramvIIqF3NZAGn05zSJhZozqyHedkaCvCPDCFv6fM41vLOH0jrQgYgeNhBAk0h0mGXYYwTsCgSWlXcF-GRNwu','gq7KjbYkg8qYOcNtRGQ_kUVIzfQ8Gb0ZMS8ZPK9eRfCllriONAEI2RJi8kEDP7iHwo3M-zahpHiuMj84t-L6uF85cMSNNb-J-WXr32AjLSGCmrA0CQ'],
+  porcelain:['vmoJbozsR8mtOIbzp-JAzvpUW-0YbOyyDOOkzvpXyyGhDfrX3lBotVHV4E_IZhYNPMkebrIrLQmP2HUnfVXCMCNLZU2XCtGoPbx2aDdtf5r4giY2yA','AD9NZTm6oXJYwC3_L00g0CmURqFukxpN4HJ_nMj3Iq273kjR8WIIWG4etCr3UgdjvElnM3e9AT_xcnJP4kpGoE3HcuVGaLWkRTC2JVq6VSIrCErXbw'],
+  orchid:['1zfvQ5FHbIZcq2JAxH3by7ykw7mHEMvcZuESxpY23-11Xs1Kntkwc8dmAYBvbwgrMaskp0ot1D-GVFRyVgubFj9NGy4LPiqHN5zdywUmjjWapuWoww','2h9BqFuIE_DlF_wgkc5qYJrVjcOgERelB71jDSmIwFDwdGZ3Vt289N9Nd94ahY8gYqYgNPo-Qm0p9p36mSnMOIrtaD7uGFHFy0yuUdGbjFJL50mgaQ'],
+  chrome:['gKuIW5G1ghX532plE-VngbOnZYx-DCzs1dYN3dAm7LHxP-JVoJoYGyuUJAKyVB9zfoNcA_XPjz8E-itg8lw04FL9MmrvldI_ezFvotMM7DuQuRE','HWuh4LFWmGT1oTKXM0D0a8y0-mSwRYdIVqit55c2uWHKot__YvnJPb56IbitRC8F_dSzXYDDWStiXT9jxAntyGgeTf9XOBcWSrUm2HECgwwi3fGMBg'],
+  gold:['jZLuIUCf9amA3hG-bfwU_apiYRvBZueo3QxJ9KyEn9kn8PNuUVexnGhYJMYrabknWxJrNNp4u_MBJEpeu2HVQ05_YrlEfQnQJn0649GobSz7GWq2q-g','AIL6EIl_zw7OY5ncWa7UDMdhvMjDubuiFr9sLpSnhbacyDUMSB4NggmFUJ-AXwMwbxrWDkab5b1Mn2x2wxXxkj1qfr1w82bNWuCfR2hIpKXEnRhW4Q'],
+  plush:['Otbxm8f_YtLBHtCDxOeeoF4hTHe-DOsWWfgKNX2kLaaJlGTi6UXWejB32awQh5kng44mkoyyJ2CeR8F3a3D6lxBr0Nd4n5n5zG6IvA_HMgQwLP21Cw','-kggLJUKLsBSEEh5uhTFQNmmZiGmksz9abCDHxH8YAZFFcU7YZDdYubSB0lvMDtCcmmY7-x20So32sGmLTlVcNljGrt3ke66gPQo61Yz7-_sI4c7_A']},
+ layers:[ // bottom -> top
+  ['天空背景','S08a_I6d3bewdipSz1G43TUHizSTutNgQDtx62jL-EiTdHMZ0emYBp2zkvW8ngOClv87-9_cy2SXrl7-G0uvPBxivmzcPJqG6UGgWCEf-35i53LW'],
+  ['遠山稜線','snYhqQPaR2aPK_xS94BbBdLspV42FEoMu6EW9OsFXLDnZHeQEIpfbS8VsLFmeiDqYGBXrocTvQBnUd_spZWinUtcfNz7cIHWelNuhPuWfiGdmShqwK4'],
+  ['起伏丘陵','TjNB24DF2EifjPxk_nmaMXRgip-ZtY129dYxD6OIwT3z9NGENhWtG2HevH9Z2Bzzimr10mR_8HdrMf4Q6s_HmCFFGtalWURdLDup_B1diX9FOxBP'],
+  ['苔蘚前景','SJ7B_QoZDId9zIq-jn-eZa3w9Wioj73Ayr4q4_fa6R4u8-ZF_Lxdyq-RRf5d-hd4wiH8yYRmm5QdP8JOBPuleREkZ4FqwreEwP8AbkjmL0jI7z25Mhc'],
+  ['左側巨石','BxK1KwQlx2BwC8V5s2gpm9UTtki-K_s3xvuiFFZlxJ5yfcFCu05BFK46kZdKIPUy3JpM8R-J4YvMqMlRZroiWF5TtIHwQWm8-61bg-GjEo4x_qqKgw'],
+  ['馬鞍與石頭','HhksKne5ZdKa_da0sSOikv4KYMsibOW9BeFYFQRsf9jVXGl_8XMJf79hZBCGfaAEQjMBVIWTmSRMdyZ2OQWE7R3rP34TX9Oy1wQvXDS6jP_aB7a4'],
+  ['人物','iWDJn3ihxJHyM4ksSPxRc3J3heEgPWctXVqDLOfHGtMJFU0SVr7ac41mN7FxWd3c73du6LtB0Q2V8Xt9jDr5--6W-uf2nBdvyWthOowi5OS7dxvr'],
+  ['野花','W4nYuCanjU0tjX1G_9FJYMPbB2e3ULqK1_qTv1bp8iCv3Q5eeTQa382-JmJlYk33FdM7HPX3NvOfHDcObOqbdf36gtyPKPkY4dcDsD524PiiNfxz5Q'],
+  ['牛仔帽（手）','AQM215OS6YnJMPnlE1fYTVVx_nzvtYz-x0eRG_INxgVMWvePgItnTjgsAD8ZJEn1ERKF7vvou2r4ITLzilvRQM6Q73hW_XexKOVVSBU5ZTs-DCq-wvU']],
+ fonts:{
+  instrument_serif:{cream:'io18s7DSK1xR1oQJ9oRinddQLW6_pPxYgQxPUzlVlpYhQvRukuuSO4GRYUenmx8aPXnBd_n4MrO6hcYQCJd-E0XRh16B3U5Vmq9oChKyCdjLVTJi',ochre:'Ht7WZsIsCjXlsIDfX0KHHFp34uDOOYBxHTCvyFHPwOF53tfPX6FOSxwi3OwWkbXNbtHIPLtVVXD7tUm3mykV1Af-elXEGbuqfp6C_ZaX1B3o0VoD',lavender:'-iLtQ2S-OqOtVhCH7gb0zVq3T4QtJYbZYwJkLketOcZ3YvpH-K628KDP4gYvW-qaq1NZsRsQhs3TSSw0TsWdEDPC3YBi3cL_JZjx9I-IRK2VR9RC',lime:'rYLaf8GptfWk0IGSJuAb5qnEMGWHmRw3TfdvNAHulDDjU4uB8O98W3mmI7QydHtnva00KT3ZmKhFjQrG34GR2qpSATDFsfQHJsTRXYaT35o5Y18IDg'},
+  phudu_black:{cream:'srEggpw828gf-Izj_Zfp7jg-oBwUU1U596EIe7QtpBn8CKmDOn7Wb7NLsQRD9RQeOB2s9SOTp0ARxBz0LAq6CThWLr8KVfnssnbJmijwhSHZvBjq',ochre:'4UxSxNJ19v4uf9ZyAHHvOm98oS4g4QslMnpXae1TX5OH7vi7rW25l5slQP-zrFLMyTEEVWmOyKhk5XIbcowrhewM6lwFoiJc2VYPQzhT3OeQsKjUfA',lavender:'hDCK24KfG_TiIqT6enKNGYNME_Gjdvw4i5UwP_trypYrGbXpabOtD2WfJHkaOoukjP2Axqy-ifyi6Rv2r1L9Vq1D1TGI0IpuzV3tv-GxxhFSrXLCfA',lime:'9yAx1SoZnlewK274PqemAIc3j3vWXgOgTMwzeixk_h9A1TF-pdAEPfxaPCkD-SYL7ZvhKIxS38dGTVrbQxE8X-Oae3EoIRhRQRrhVCX_SrrdcChuLTg'},
+  averia_serif_libre:{cream:'fhS2_8zbgsKjFvqCCNK928SiPjXNVV-HdgCMH9g_JoHo0PUkCvLHTLULrQ4cjCCUr82hZUPuXY5-L6pHKPBUhfDRI1_-PSA3HdOkZWatoLpDAvmd',ochre:'Zm5UwRk4w5e44QiZHVeBlQ5Cr105m-s-T1N5GOwQSmYLWuZeI7Jazb4uOhZd-q9hG3xBmTt0tr7Kc2Q7VqQ4c__A85HU9FKfw1kIMr1rY4qDI9Uh390',lavender:'EXMtSbLDNVtKMcebOERQmvDhZJFcDi3Cgy-UKsO8MSjiqOK1fK2q-zlqWbVOsOB1Y2Hd-0KRQt4-huDvR4gxUiNxHya64VZdyVrMS6NRAXkJxeG4',lime:'g7vep6tTk8YngZkb4Upjnhw8bOPi9nE2AA-cYbUut2kD9dKy-eGcetWdGEqkTumgjUoDxO_VKzV7O-OKV7NL4XVsN17_cF0AK7Pirw238nP3Of2ZwQ'},
+  playwrite:{cream:'bp6h0PjSbWjCt7cvFCOZiP6H9WyixQPggKF5e9ZwUsNhnjQ6vDIDHLPeMV93a0mXFkhDAoGP-uT4Zr86LMykD3oTL1hxmWpa4ruiItWsdHndFDx7rw',ochre:'967utjBQflQWTRSvX7fAx-LBYSvORfGVRN0b0Q8l2hQq3Mwkwcy5GC9GIJLfJXb5uRwvkhB4dsdq3991cWRV3Tks8EKgQ7sBONN9vULvl7h4ItP0vmA',lavender:'dKG97oNoUuxgXsABmfiaZRjzDgDccJ8boZmxkwJUXTY8lXj4P7TCeZ5sJMzG35u44rfOgw2rBx1bNPWmt8Efob5eGWs0xMFXTgoOwllPlgk1nd3IEVY',lime:'dbPQvf0mXbFQHpav5XhcM0Y7i2OoiFSiKdfYDTQ4tQbqtMjDNC95tvrxf3AT9LfoPSEzM-rVlj5h8rTlM1hpCiQPNLHZN7ekykOMYRamGZFdTg44'}},
+ svg:[
+  ['iHb15KopYnE0GW7w/rt-wm__nano-banana__svg__text-editing__16-9__261207.webm','可編輯文字','直接在圖裡修錯字、換標題，版面與字體不變；文字改了，場景也會跟著調整。'],
+  ['gPZi85fI34TvicPY/rt-wm__nano-banana__svg__light__16-9__261207.webm','光源自動調整','把光源移到別的位置，整張圖的光影自然跟著改變，不用再下指令。'],
+  ['6M76Rn7nUqI-E9v6/rt-wm__nano-banana__svg__reflection__16-9__261207.webm','反射與折射','把半透明、會反光的物件放到其他圖層前面，即時看折射／反射效果。'],
+  ['y9aJ_Ku0XtOszOPN/rt-wm__nano-banana__svg__shadow__16-9__261207.webm','真實陰影','拖動被分離出來的物件，影子會跟著走，還會正確投射在立體表面上。'],
+  ['kYiCkWlHJ3rVW1wB/rt-wm__nano-banana__svg__wrapping__16-9__261207.webm','圖案包覆','把圖案貼到 3D 物體上並移動，圖案會自然地沿著曲面包覆。'],
+  ['iQ8HBXv1Ldc1EYws/rt-wm__nano-banana__svg__layered-elements__16-9__261207.webm','前後圖層','元素可以自由移到彼此的前面或後面，做出豐富的層次效果。']],
+ realworld:[
+  ['VtBn_ZJCFKUooDL_eiz4smh6A0Xi704_P-QV-jszSSeWzEV83xWLOwLvObG4IhYjoin89b8aBlBKAYLQ-sZDiTcj081VYklzwF1uKTJL68e8SfD0wQ','水杯裡的鉛筆：光的折射','提示詞重點：16:9、85mm 中片幅鏡頭、晨光從左上「10 點鐘」打下；用 x/y 百分比座標指定杯子與鉛筆的位置，要求水面處鉛筆依 Snell 折射定律錯位，桌布上出現帶色散邊的焦散光弧。'],
+  ['BX5IaWT4S2wUsWVniowzQI68NhnwwOrmO1MAi09RKkYQmDr2qYVyfF_wVli87y_UqP9jwl3Gp8IilY2AdmCk__EAiSqYjysdIOIgTWl5eAxVNJdH5D4','鐵粉畫出磁鐵的磁力線','紅藍條形磁鐵周圍的鐵粉排成磁力線，形狀符合物理課本。（註：官網這張附上的提示詞與上一張鉛筆相同，應是官網排版疏漏）'],
+  ['slzIs8MYMyfvhZRCA1_Z8hOSnzGzrelj-eDtN0z1QUwdSQ6AN80O5t9j7kqYo4l_uNQJonepcoTFxVaYwf08ulJovNrQydc9aqjM07XV81dX28nEog','一滴洗碗精把胡椒推開','提示詞重點：正上方 90° 俯拍、1/2000 秒高速快門、f/4.5；一滴金色清潔劑碰到撒了胡椒的水面，表面張力（馬蘭哥尼效應）讓胡椒瞬間退成一圈。'],
+  ['7Ze3KegG2k-pTxXQopuQesFrsoF41Hkz2G5ngUeKUYfL176lQ4tBFWYHAKAj4MMnKKmc5LPx4AcrvaRZppkeLsZMcPnON-mm_lcUOSzfgG3Mg_DG','葉片氣孔的螢光顯微照','提示詞重點：40 倍物鏡、濕片螢光顯微；保衛細胞裡的葉綠體因自體螢光發紅光。並明確列出「不要」：不要數位銳化、不要比例尺、不要文字、不要邊框。'],
+  ['HkOC0fyNOlfOEwirrEJS_WQCLyIj4Yvj1X_fkZ8tvGbxXUx8gtWlicZ6Gh1WGMgzJKGnqeAKQlSv9K8iR4LAercTyGZQFAjCkcCEMb_J3OqyaLasVQ','紅洋蔥細胞的質壁分離','提示詞重點：明視野顯微、柔和照明；長磚形細胞壁裡，紫色的原生質體縮小，像水彩一樣的透明感——就是生物課實驗會看到的樣子。'],
+  ['NhYPjA5oiVunOxz39qk97xyrG_99HkdzCL_g6LcVMKWncjfW4mVIzFwBvwd34QEkYcBkCZGSJDWNv4NxA_C0Dk7t-jfq9GJyhWLfwWSEnySVRenn','土耳其棉堡梯田：紙雕版','提示詞重點：45° 俯角、無天空；用上百層切割卡紙堆出石灰華梯田，池子由深綠松石到淺薄荷色一圈圈變淺，左上方打光做出紙張邊緣的細小陰影。'],
+  ['1ilUYTme1QuQi9tCQZA6Ik1vSa-YRXLlVrYw80Vr7EUEmXy-UajJl56CB7PJr-xraOdw_GP5OsBmlgvLEahJfmxjLNwZBBYZrWqceqBOFODFGhdTqA','葡萄牙「巨石之間的房子」水彩','真實景點 Casa do Penedo。提示詞用座標逐一描述兩塊巨石、屋頂、煙囪位置，連「四扇小鐵窗」的位置都寫清楚，再指定水彩的暈染與紙紋。'],
+  ['Mpg_NQWtHyhzr9hNorsn08fXIDvMYK_m6sq0GDtpVrnXNGz1TMANa7PnNOSjP-7KaJ0Dn3z1xsQW_7JtjBFQT6EaqxHLdFU3iK8HA8Th5VVRu6bS','索科特拉島的龍血樹','提示詞重點：16mm 超廣角、從石灰岩上仰拍；傘狀樹冠、分叉枝幹、遠處兩棵小龍血樹做比例參考，陽光從左上照、影子往右投。']],
+ brand:[
+  ['0ecrGcFcjMxk_160G8l6rapXMC2DknLYAqqfSSvo36fuUtlZgUU09QAO-YXh6-zai73pl8jQfCo3c3KZrcvJIIiF0wSMzxxoBSJ60sGBJfeX5X5ueQ','Studio Trace','輸入一張橘色噴漆漩渦＋品牌參考 → 紙箱包裝、名片、素描本、辦公室牆面，全部用同一種橘色線條。',['6hflSZEwuAevcsVEtz6pNcYOmV22p_cq4--yGoGxyR6jm4YcaH1-DaSqCRn1orZf5n4rEr6tXqARPoVZxlee-PMRO1bp3mZBCEin1I-9mYtzJ58Pr2s','b5FqP0YKShHX3yKqfnDa6_q-vyUcvxB6PgSn0NItyHH7aifkuEDsI22FwIsGpi4VF2JwhBD6pL13JhrK4ULQGzaPb2ci6jwTcsaSqZbXbEVl3yQM']],
+  ['KbTTiqCdq527W7iVXF_MU9QH514awbzbBwYcpygAnfIWO7pc3E018gBR1gU740avDASb3ftIyA-w30QJhL3IOoyKlbXVwfSLmevm3PdMpxM_keOczg','Studio Aka','輸入紅燈籠照片＋色票（#DDD5C9 米色、#CF2222 紅）→ 筆記本、馬克杯、名片、帆布袋。',['lRkLM5Mt14gTdTnay4wFVVjWiF659nk677QNOxdO9VKvR_6KpDHy0lTk-dUwTvvXU1qsJCtAzXk0QMMtBLIeZR9TurBmgHUcURIr0mxkII3Xj_5H','duqqQwrHx2ShH33ISNBDtAbHm14eR07DYi2KCWrzGWPdGLP-8313h6t8WD1sv42DJZp4NDSnd-HCjW2Bz8nQcjEJP_CDCsFoA_u6hLYvM4qJ1h1_']],
+  ['c8sldsMH5mj7NhDN1PwiaIRav9zDZ-P47p7ZLLOWC9h-ZzeWKOk4kmzGCIKOzRYBHDt0na7Oq9TCYVC4oR0zcRBQ8cINsRpybq4j8je9Dh6LfLJq0A','Studio Silva','輸入一張黃色「FLOR」海報＋三色色票 → 一整套黃黑配色、薊花插畫的海報、卡片與文具。',['shfNpr6k95uamDA52bIJTwWma6qslZeFq5hYSdQHOmt8WDwrDNzXTs0hUEuGglK8lYj4w1jAJIG81FzQKXWrtfgLjQV95enJHo0EpImPM0DO2k-yvw','r25ha0jK7Nio8HrZtGbcknKAB4uDrKXM5EPx1Y_HD-IjBlir3gnMHoAfYVfmF2RX8I12NFptWm0T1X8kDzb4ZAQsj9vGBHFZQ0K-Kp5YrkHx--3kzg']],
+  ['jnv3aDuKyz2jpAVbebkwk62msQz7G_uwV3vxo6TD9aF5X69wWZYgPu3P2jl68cc1VZPs5QAU2gz7sT5GLXFKes4LzsvwgeFLuSfvvI_Cr-gBAlJIdA','MOTHPIT','輸入 4 隻毛茸茸的 3D 蛾、毛絨字標、6 色色票 → 蛾翅檯燈、綠色蛾造型墨鏡、印字 T 恤、粉黃毛絨包。',['WTGOsgaEpWNjCyX50h_A4LvzxnGyFCW6SXOBPVee7U-KtcmBq3Bmg14ix_s3KA8bEBGYiS7RbPQujsUFLU_Z2qAoW_LtoabjVYCc3NV-SP12GsAj1Q','5XNJhQpuBl6cCU7Haom5RnfeTFftm_8aEbK2GoPHHGGKyWa95UTs-SMcxrIm3nyeJGPDYqrR0nqQxpj2zRpRuIw6VFIFCTH-tCj_dqGkCxRB18XX5Q','LqJL1KioPCBz4n62MvB9SaENHI8_xbS65shFiY1haBnu_8BVYlg-x9EjlZ98L1BHAqJ3SivyATAHlJNOlbCiq07Vu2s-fkgLsyCdp0wtTxzCjG26uE4','F67reWbz4ePaz3PwugS1Jlh7fKQNioaHC2GLfIkvL8J5zzIvQ0a7yx6Y8zgCaBPKSSAZc1F_6Wm21FVya3sxdu4sH_M0B3mk6CeGVL5dtGcZQiCmMg','mTqZ6VYr-0wdFCwdPfYikkId4p8cCmi-EOs6dweOYocTBzXRdKDZm5R30Kd1y01iSyWdGX29EWbW4Va2_b3hxp7Myr3a7XgYeRphXrtrI2XqBDAZXw','Yi3_9NcJqXTHzJlCsuWDzwTc1dd68akJzHn7XxXj69lRspM2JuNMcOrtR5LKCR3JkjBTg99RurUkbC6wgrW_diqBhY7_-w37VOMrTcBfLv-_u1Cp','v70qvcuFfn323IFUS_-SfCIRH7W35X7HT1KuQIOPFtKpl31YvXLCaOFTIFHRL2hKWCAr-WVshH--Djdlya3t57JQGKZP6xwsWxyRgPwTHaL3eiuduQ','oIJFMCj7RsbVU3F3h0joQJAI_-bx2WmwxMz6Poj6fE5t4KsCqMaPCTtQPOzhT4p9dnbLsTUWPG7S6ajTTuCtG_k3wZr32NSi9Ics5BktN9WOXrI6Bnc']]],
+ loc:[
+  ['Rus7UhLT--4d9rox/rt-wm__nano-banana__localization__01__261207.webm','地下道的大型指示牌','「HALL 01」指標在不同語言間切換，牆面圖案、光影與版面完全不動。'],
+  ['YeU36dm4y4CVaMtm/rt-wm__nano-banana__localization__02__261207.webm','在地化範例 2','同一張設計，文字換成另一種語言，排版與字型風格保持一致。'],
+  ['1CYRRUaOofjtbLjm/rt-wm__nano-banana__localization__03__261207.webm','桌上散落的海報卡','卡片上的標題換成韓文等語言，幾何插畫與紙張質感不變。'],
+  ['buBcrvZvdxLPLa6Y/rt-wm__nano-banana__localization__04__261207.webm','在地化範例 4','文字翻譯後自動放回原本的位置與大小，不用重新排版。'],
+  ['GyFicxO1PmADfT1a/rt-wm__nano-banana__localization__05__261207.webm','在地化範例 5','一套設計，多國語言版本一次完成。']],
+ subject:[
+  ['BLgPw0PYOR1WqJF28RHW8HpJiWqG5E36aE2RfkL4oIz9WNsYQrrL_wxxP0ZzAlNzC6H3A1XF3lYot8Q_8RrEDxOnaX7f9g0QlSCSF92TVmoYx5KC_g','一群朋友的街拍三連圖','輸入 5 位模特兒的三視圖（全身、側面、特寫），生成他們在餐館與街頭相聚的照片，每個人的臉和穿著都對得上。',['v54rI3ooK7ukGrEs8hX7M1zk-5rAglMvjKL127-3u16fkAofHdn7qRLiea8O1Ap0GKMvl_E0LwgM0Pq4zwP9k4RDhvq1W9xUtaz20O8vq4Z1Z_Zbow','rROlP3F3GhiVgdaEMzllqOKc9gLpQ3NCqjOEf-a_7CRCeYtOvbGhLrfeZR2WLfMI3nmONYF2pn0feveC7IFmYSkDLzwBWmr0CTtZ3kYNAA8GV6rioA','kQ5JteHHVYo_38BmDzE8Tlv90Z-CnYEcpu3KtwwLxgjlmremXMVxdGUB7NnAmB_zFQtTMTXyLxCKh1_9cko-ORls-0NxU_KXaVy5owrOMu3jc-iisI8','M2JT3O-2t8TrSmS0c8esZqfNALLdpOxgO2t3VLOV1iMBbiPZ44XCtju22hTy22OLarjcKxLn1Vvf-BxIM3mfi7DbmZxnYyoyfA91OwycyVOJeaH8','TuzTp9m-6i3mfimCmETLgWfJCUkVqmNIztDTgnWWAWK_BCIW8QnoO9te0Jz2YDZMJAvVtJ45MmfQUB2KsOxNo_lrLxNuIhQXA418d_VAH_XSnU6m']],
+  ['U6IuJ9f9qEg66iwTbJ7YmCE4W6m_JdaD_L70QEMThRoDPCLZubYiPVQcaT-2CxAHo9P98Cje3mGG_ACxeRLcNN5lYX98CeXBg6X1VMagXN0fP018iO0','淺藍墨鏡的商品三連拍','只給一張商品圖 → 手拿、戴在臉上、放在冰茶旁的木桌上，同一副墨鏡的細節完全一致。',['VlRbW-rgDEMydLSXD9qqmOqSBmkl1V9r_SVAiuU1Nw64D8410pczLzE3cGYwxhJChEKGebGZ76q3KJNzNZZA-IRsHEywKtPKxnEkeWT9k7RImZVwRw']],
+  ['ixIwwpYAuxt-TbC6sWtR1Oy5wzD3S4Wp-oIQASk9-Ox6rKnZsH-SyhxaxTRzehRB85vEEyxnZmJGknW7IZ7hqgzNpSBHSebjzpJGBRlUGVS70r1bkAI','鼠尾草綠行李箱','只給一張商品圖 → 全身照、把手與鎖頭特寫、萬向輪特寫，像是專業商品攝影棚拍的。',['iZNKaGgr9fNIs2fSUuA8iOOWurGXWvhsL3TFcRZgfG1xMl2rfjjCjIO9txxxbZ8vCXPOEjd0P4rQpfvmzPeSPYooqeb4Vqj1BTg_PmyZg_LnqXwnrA']],
+  ['w5EFQQkeplggQKb5zDIcoO_tZ-vaLa8A3uJ3J2iZNNoDuIlfiVf2Z_kChJpcNUchVR_DMdB_dxYXsg2Jjr9S8T0Ye3AQQHbH1L8DIWAQwNb_Dn_lTg','穿條紋西裝走過拱廊的男子','一次輸入 10 張素材：模特兒、墨鏡、西裝外套、褲子、皮帶、領帶、皮鞋、包、襯衫、拱廊場景 → 全部正確組合成一張時尚照。',['DSiI-1rOYVwQPNIGvV8X_60jEcDSXqRrw3_OxZW4FT-nMMiLRLRTQLsHvUkX00JwOerfqtbh1z5fU9iUPmE68lCjQYgap7sl1JDTfkJA75X7Zf-R','1zU_qIoaX27MgjzgYGMd54tNd2zwuKbmdnYxzOFAlBtASc4PBLR9VVJ9R2CkqW2ibzHcJj11fy8H8G-zy4SdE69Y-D29S_ZZmMdmdBHdKdH1D8EoDw','4IwB3r5AstY66THUs_OVz2zdmBm5fZchXxw4CHFSFqESa86vMURF9Ozp8xHe9eAQlY5q3R7p29QQTklOcEwpEyubs8AFHG1rOc_GqxjtfOjeaPO9kQ','qLeUiXjQszGjbZyehkCMZD1eYTH8q1HqS7OOBTSR_alizyOlNeezhExzA1dDE_DsIGUo5uAOmIWgGSOPNF3IoWUwPSfozEysFkJ77sHnMFNNfMRj','ARW3PjkgIj-2uhrU916ZTwOBFpk0rCIL-h7cFiPJ6FsBBg4oOq3sLQv84J2VldU_4HYbytzCkXW3pnpX8YTSkWzwl3fS5nyWGtLUvdwXZsHwk90qvpU','pnRWx34nDz6YvoTwgPnberWFbynqMngmqytWy7Xmmvoetwpjbx5_gHCZLKqX9QaS_2s2XYWF1xVQ9n2jhD1RDLR48UgI7gd5LfL00MyOEHUOHck89tA','GWoGB6gLOaxAC5LIQtvwc83xsQMfnK2XT-rmP4lj9SHEBwCG6dP8t1IJdQajoueQ39-2ViWXiv8WO2qIaJFTSnu6-m3FHK9FYCHpc6sH31_mmgst2Q','UYk2UlEEvsPfhHqTLTqMnbJiTAY28Y0gkh-sUO6IBOrCNkKYqp-TOi8trFg_7hiRNFrsvEbDGAjZ4ax70ncAtx2sXCqvdmVo9ZsZ1y0jEskkaIUyFg','5FCpK-yA3rUQ1NmVs-b4D7hyi4orO-EQWNy1fab44R5I_0WrKsp7LjAGVMnYlY5AVzBbrzen0AbNHWzK6bx579GFqmmkeNbMyhi8nM38m_tu39O7pg','m4q4-PuDD9QJFB3WWC5gZJ5gtrrjRUsBmdNoA466hJY5NuSnCU4vr7p1ADoIKWBPBHzemXr-q66BNdDVmW8Q4Cw90w439YotwAeIvFWqh8iytAGApw']]],
+ quality:[
+  ['KKyq452thIy-rRtXgMZTdYQ2rDe4XO3dmg6ovhJJ0Cy3nJFupQWkaDi_vD5gsDpdNFJX1mIX80q7FZcu2u7LQKHBiq2tduxyEjZgVcqLrwP8YokA','帶彩虹光澤的仙人掌花','深紫藍背景下，粉紅花朵帶著虹彩光澤。'],
+  ['nLZR8yRhTIojIPrblqPF_6k4iZ_YNjH7WgNs07a4-3bHD_LOz6is3_6_CMoTdBSi4fYgDY1JqAwPkoStgW7rKeoqbY0czEHiQX7lZ0dGzAD1b78rLQ','鳶尾花極近特寫','蜜桃色與酒紅色花瓣，連細微的葉脈與質地都清楚。'],
+  ['oarEaQ261Jy1RBf9ku3KuI55Cs8NOmV04ld1EfabmrI_NPh2Qv4Dz8hIMvcQC7OMNqn6IRdRFvFqwI7h6EBcAcYxy7lN1fbCGLHaeLFN-PBJ2BrQ','凌空飛躍的單板滑雪者','逆光下揚起的雪霧與高速動態，凍結在一瞬間。'],
+  ['Wy-fOukXLcSWRgWmwM2AXVNWFndvNuWsYdf9Wrv97NJQAdT3foeCdzCNGo3-KRSWuX3y2o8Dc1w6eb7lV9WS2UvUjPrDICkbOVSoDIK4BmbYaVh6GA','米切爾鳳頭鸚鵡','粉紅、橘、白三色冠羽的近距離肖像。'],
+  ['RUxd7iFnxv1ZAv2LJW16bY5AYfDtO3h3TTlVZZPmmD-VGkrM-75Nq-xkCQdUmntlMjsiM_VfHDkOrgVxbsR9t_HvETlblwlr_7ZiRmfSwWsI2zc9nS8','變色龍頭部大特寫','綠、藍、黃色鱗片與眼睛的紋理。'],
+  ['PMO_gRfh0GGcaYsPLYD_mRmGbcNMcgcGJEmunJjf4RxskJ5qpDJBOL5ktDrArDCSoGITQQUPzmlJxfkP-Odmk2bkvMjhE7dRYp3gswzgDjOKl8xCXbM','波紋玻璃後的舞者剪影','藍天下，玻璃的條紋折射出舞者的輪廓。'],
+  ['9JrNnPbXry5U72nhEcHMnFp4MLOaH7N1M-CSpsfnpSwnsApSJjQ15eYa8dXWtGOLsgOWky9ti1XQESo7o8pg908TJmuUAQvXT8sbvdNVH5HKK5Xt','白色樹幹、粉紅葉子的超現實樹','深藍夜空下，蜿蜒的白色樹幹質感細緻。'],
+  ['5dc7PDi1wdhvezNYqv-sTX1rbpmr0bRB3OlJmp-RD10y6hJ2WGujXLDTA9ySTFPVFb4-KrCdDCLMPPbR0yKsYGq9Edj1Cd_VjXZqK3ie3FNG17rN6Q','紅色背景前交纏的兩隻白鷺','像雕塑般的頸部線條與羽毛質感，高解析度下依然經得起放大。']],
+ text:[
+  ['kgIlU7bQuXFiWIuSiTJG0f57ZqiiDlxfcmEGQWQ7DBl4M2HdtRkwVq1uv9t3GwHFnF6HXPk3TBEelmS61_Crk9Q0ira3mbQ3HqO2qxpwy5CYPgabeg','建築主題設計小冊','平鋪的彩色小冊子，粗體排版每一行都讀得出來。'],
+  ['vkKvsCltyNV98ejeiEZZ16UPhMmiROfMmTauzJexSwAft9jLFK8wBYbVAC9VxVWXa5hvMoh03xp4irYHa_9O_xsiVRa2ybA8nJ7zmpLxegwHjpsX8Q','「DYNAMIC TYPOGRAPHY」立體字','藍色積木字搭配綠色點綴，放在紅橘背景上。'],
+  ['1DqzU_wdSdP_-Jx7Gx8Wgs2rHLhcCTIjKtxc-6ja5X8RgUah6ocRzrgbEG6bi08x3LZG2yzV2eE6PBlWyOJH6i6eDnD-oPFTH6ZZ9zl5jiO0hxTR5g','一桌設計感沙丁魚罐頭','每一罐包裝上的小字與圖樣都各不相同。'],
+  ['gzErA0LUferjW2xOwUxtSdRmDHHgL1NkcXm8oIF481rAjaGEj9nb6Ie5zXH7bWf-zvPvvxKGToqErA8McEoNbdma-Cn-fsBMVEQCl-uNe_bTEDFRX1Y','Shahi Garam Masala 香料罐','紅金色華麗鐵罐，周圍擺著肉桂、八角、豆蔻。'],
+  ['tWVJdgQKPRyDpkaU9TcRuhT3KQkwU0efRL-HymZqU-F5F0DF6yYOKWlrPywZXmMiCFikI_LgAI2AORwFDfv5T2FIX9pmNWVttxDORDq2-rLMKBIvYtY','葡萄牙磁磚招牌','白底藍字「PADARIA DO SOL • PÃO QUENTE」，連重音符號都正確。'],
+  ['OEW52K7keRzRQJP0AF6Kme5qFmiL0uDb1OYkOI2-KuNOozyLbevfjWG1cXGUecB_RsGDCc0aH_xpSz_czJhNHHYv7D8d77GLJ42t_iPTnotSeRpb9A','幾何圖案卡片組','紅、金、藍幾何設計，印刷文字銳利，旁邊有水晶與香座。'],
+  ['-rh63yIxYHuAzTQUDRuB8Xs65tNPf0Jaj7GqK6HU5PawrDCsSgaZVnFhxgtF2IVFrjm_vCZdVrU39N4i_DudqaRDnMlETiKeRvX9OoAWS6D392uw-w','修護乳霜與攤開的紙盒','軟管與展開的包裝盒，成分說明的小字清楚可讀。'],
+  ['FvIYpElltd-ojIrQ46SzJK8Hbvwz0sg5ulMeWsESj36rjryM-ExAyLU43aa_5JX6NX8JIjwPbWE0VcXMojjmxT9A5D2n9wwaiaO8iiAINyTxlble','航太建築主題小冊','俯拍多本小冊，色彩分區與極簡版面。']],
+ res:[
+  [['jnFbh-nKiCPLCYM1r-OAjsBHdAOHJ9Pi-0uAsw5QaJvYgc0xFcSgvKqdfsD-jde7iiQIL1aXpxEk8GIgwLlQ9RKd0A-pIVG3A86ZRyWVnQSrJnUwPg','81AgheIsApYKvD9rGVKkhXf0ljfex4r5spNPGwTa-GRfLTTph70Bb-cvBS5HUq6DmpHvOrZ_7911Q5uL5Fm7xTMmR_DLPlCvFE5zvAOSdgHyGAPsYQ'],'孔雀羽毛微距','左：整張圖　右：局部放大。藍、綠、金色的眼狀紋路，放大後羽枝依然根根分明。'],
+  [['pYQbguL3wFFQcDWyJ5jSNNEOpti5HVn2WRSEw3REc2uU_mJa7ihfPy9UfZM2cWx08g0_Bqgfx560X1ZxHgNtf7i7pADuz-jpDdpAyCt-qvoisepV','5VyJQ6oJX4X05-1HxqYSJvRXdwF0ahJ8l4L-eX6xTUBjCCUgFaqHeVjiSIXQdl7I7gKos2lJVjnaAoVVL7V8bm0nv6dUtRHFwKlvM9EWNxYFee480w'],'海中的銀色魚群','左：整張圖　右：局部放大。陽光從水面灑下，放大後每條魚的黃色尾鰭都清楚。']],
+ resize:[
+  ['uR-MOkI_84inejvjIVsKuZf1_CUT-penwp8F1Cx9s3QVABnWVZ-shaJ1CBJL0NCxdC7N2PX_hG1G-ImOQO8PaGpIcQRfsXR7NkgNBN1-uEy3woz4fA','黃色橡皮鴨','同一張圖改成多種長寬比——不是硬裁切，而是重新構圖補畫。'],
+  ['GoF0bJ72hLAAqmHdRKaTtpzcERlFC00STc08zDtp3Q782VRwX5riJu0yf1sPCzriupZzKN5eiG357VX2t0CdOQgT-8paiGBSqC0S72UDRrmPRd3GyQ','刺繡羊毛背心','直式、橫式、方形，紅藍花卉刺繡在每個比例下都完整。'],
+  ['JsMLRdzilrnkHqOtk6H1rdLoySZokkWU9KMHLjsFiD4i2GwEROH7LwKRHdr5_tnfzrnP3ILZ7ys91hpp0V01WUhCpP_-UWvuWrzbwSRBm-_W72iUDuw','三色花瓶','陶土色瓶頸、透明玻璃瓶身、藍色紋理底座，從社群直圖到寬螢幕背景都適用。']],
+ workflows:[
+  ['IapLvvacG9u2eXUJMQPhzxORiJPPYQNlI_gAp4x1IHjIinLfqvauxsEpKLYToQTy09CFIYk0YHjlw9Gv6DDWe1m6wtDkFlTI73roC2GRmKuQSwn4','Ld8ttKn543xKVWHD/rt-wm__nano-banana__in-action__architecture__16-9__261208.webm','建築預覽','用簡單的方塊排出建築量體，Nano Banana 3 直接算成像真實基地拍的照片。靠深度、分割與圖層，可以只換某一面外牆或某一層樓，再改風格、改光線。'],
+  ['Nau4hclw0tsrEd8E5n_AWPTrbQPPpHILXgbfE9GDsUr8BILAzJc0i037ldORH6b34q9VC8IF9NPZE7kPN5QV05vXEdYCl_NszyiimNDAblQmanoZHw','Oyk26p27m65BT81y/rt-wm__nano-banana__in-action__gaming__16-9__261208.webm','遊戲實驗','在整齊的網格上產生風格一致的遊戲美術。描述一款遊戲、印出卡帶，就能開始玩。'],
+  ['wg_5yLaf9equS-nzOAZz8IKMg_O-GbSa8JJofH8dqbreGsGkk6bYpQI3GmuRN1UftDGrOwau8_LxZ3HQcRJXiSpu1NwhKiYdSb7zF8EYwRM4e_D9qA','HNoSagGYZ0nYxZSu/rt-wm__nano-banana__in-action__dress__16-9__261208.webm','時裝新造型','服裝設計草圖變成寫實穿搭照，模特兒和場景保持一致；再用圖層拆分把每件衣服單獨去背拿出來，自由混搭。'],
+  ['MqVjxmssE6CPnRdvMd2qqXrah7o_FKcbGzFsdrNnUyg6-IFpkkp4Ww4FrUPx5GmSUXgCR_S5-wrNQvyxiZRNh7LxJ-QXR0HQHU7BuM6Ju6Ey-8fS','DRve9iPObCFjRF6i/rt-wm__nano-banana__in-action__environment__16-9__261208.webm','寫實地景','隨手塗一張用顏色分區的地圖，就回傳一張貼合你配置的寫實地面材質；畫在哪裡，樹、房子、道具就長在哪裡。'],
+  ['peLqEb3RMP2D3E21Kc7pUPziu8gG8N-x3lmboeSVv3WVJWxevqRd5SsU1CRWK9yAKqthDOD11y6g4xdcM9N8k6G9NwNSxHc_9xbhzi8V_gButGVrkw','LoTypzzYwZE4Vjxp/rt-wm__nano-banana__in-action__zoetrope__16-9__261208.webm','數位走馬燈','一句提示詞生成一整條底片格，主角不變、只換姿勢；連續播放，動物就跑起來了。'],
+  ['6W0Dzm0q01s05YlozjA41iXl_x7AQF-kis1PmkXdSezhllI-PppWUDsWT8MA1t9dgazdEa8nYq2Nm66JeWv0biTGOFZ8xXnNO27fINwXCyCX9aYIww','eIJBg23CkD80EdED/rt-wm__nano-banana__in-action__sticker__16-9__261208.webm','客製貼紙','直接產生透明背景圖，每張貼紙都是乾淨的去背圖，可擺放、縮放、印刷；文字和配色也能精準指定。'],
+  ['rST3Tx33vF_wPpgWcXizBP3LOYtL7gEUeNTDx5zlJzjRk6mE6B-G5m1Pckg0jhcbv1mqV8BBoQonWId3gZ0mzrWrxUN8BKTLNi1SrtyQMcYyp9Rw','s-QdWG2timmRyWBS/rt-wm__nano-banana__in-action__paper-toy__16-9__261208.webm','可列印紙模型','把一張圖變成可列印的平面展開圖。模型會自己算好每片的尺寸比例，摺起來、黏起來就是完整的紙玩具。']],
+ creators:[
+  ['p2BmAy-k9vKYpRnmjOyR2ClkGEmqCbWHzhHP_pgvF5NJJf1LOTaY4Z2uhhqlm9yrzfeMAZE90qO_b_0xpnoX4aWEEv1ymSxrhlbV6ePABWX0uzL8','ig60C91oR0iNsNFc/rt-wm__nano-banana__creator__found-type__16-9__261207.webm','Found Type','@ariane.gif','從生活細節（一把傘、一面磚牆、滴落的油漆）發展出整套 26 個字母，字型可以自由換色，甚至下載安裝使用。'],
+  ['MjtJYRkbeCKQ6nR-4HfFOCzisn3Ko4oTR85xQDnqju8MdM-NMgcDmuHH_g9s861R0OlTo-r6Gh4thf1UKmchWv5klXle5-qBy_ATsM2JKYo91dcmrg','B4mA0VTX5nHXom25/rt-wm__nano-banana__creator__fruit-veg__16-9__261207.webm','蔬果轉盤','@designmoresteph','以手繪稿為起點，用同一種風格生成 115 種蔬果。紙轉盤可以印出來組裝，轉一轉就知道每個月當季吃什麼。'],
+  ['gFfZ9MkCW_Fpc51PKEkeAJ8kQQObxQcPx34W_d-_TByR8kXpqZ9DwzEiA-OAZStY36qeaTYsJX1qWrrlMga8Ru3-SP3NJPCw13RcwhYsinAQbb5K','FqeSszXUnGIbqsi6/rt-wm__nano-banana__creator__claw-machine__16-9__261208.webm','迷你我夾娃娃機','@design4me__','先做一個自己的公仔：髮型、衣服、配件都是分開的圖層，隨時可換。然後去玩夾娃娃機，每顆扭蛋解鎖一個公仔的新場景。'],
+  ['YjSImTAGfS5Ls447N8LQJX3cvmHsfjjs2CsG9X4rsjT0hwbJmLNDjrL-yQ2pOOeZ8IVM2rGSwPIT0v4o1geAuqS5CY3yi0dR45Qs_zdA0DzW0HLn','UZH4bcT1-YCX-B12/rt-wm__nano-banana__creator__museum__16-9__261207.webm','人與自然博物館','@uxgoodies','一張鉛筆素描變成細緻的博物館，並拆成可以走進去探索的圖層；三個展廳分別展示設計師的生活、作品與想法。']],
+ partners:[
+  ['Adobe','Forest Key','Adobe Firefly 與代理式 AI 副總裁','Firefly 讓創作者在熟悉的工具裡選用業界頂尖模型；Nano Banana 3 讓反覆修改圖片時的準確度與一致性再往上提升。'],
+  ['Artlist','Mor Lifshits','產品負責人','它最突出的是「聰明」：是他們評測過最精準的模型之一，非常懂創作意圖、細節指令和空間關係。'],
+  ['Astrocade','Ali Sadeghian','共同創辦人暨技術長','能直接產出漂亮、原生透明背景、可直接放進遊戲的素材，讓創作者從想像到可玩的遊戲又少了好幾步。'],
+  ['ComfyUI','Yannik Marek','共同創辦人','大部分模型只被評「單張圖漂不漂亮」，ComfyUI 看的是能不能拿來建工作流程。這個模型兩者都做到：大約一分鐘出真正的 8K、編輯不越出遮罩、去背有真正的透明度。'],
+  ['Figma Weave','Itay Schiff','創意總監','一致性和空間理解大躍進。創作者可以把圖片和參考素材變成整組形象照或行銷活動，在不同視角與構圖間保留關鍵細節。'],
+  ['FLORA','Alex Li','創辦人','測了客戶天天在做的工作：商品照、包裝、品牌活動。它非常能守住品牌工作最在意的細節，而且速度快。'],
+  ['Klipy','Givi Beridze','執行長暨共同創辦人','能產生原生透明背景、高品質又有表情的貼圖，角色表情更豐富、姿勢更生動、邊緣更乾淨，減少後製，方便大量產出通訊與社群內容。'],
+  ['Magnific (Freepik)','Omar Pera','產品長','越來越多創意指導直接在對話中進行。這個模型能給出「你要的那段文字」，以及「從一張圖到下一張都是同一個角色」——這讓 AI 代理可以接客戶案。'],
+  ['Picsart','Irina Ter-Simonyan','產品資深總監','影像編輯的一大步：只改你要求的部分，其他保持原樣；支援最高 8K，同一張圖反覆編輯也不掉畫質。'],
+  ['Pixelcut','Dominique Yahyavi','共同創辦人暨執行長','4K 算圖時間縮短 30%，包裝上的文字清晰、前後景圖層對齊、編輯保留透明度，賣家能把去背圖直接放進完成的場景。']],
+ cta:'wgJxE55gCFvkpAbR-NM6eTTSihxtcY3NACgq9hWBnNhhaZDhx36BmW5Tt-UGFTqkKKuzpGpRvye9LynFgXLBhiD1pQg2rEK91DpPY-j_HMjCLj0'
+};
+
+const EVAL={
+ models:['Nano Banana 3 (Thinking)','Nano Banana 2.1 (Thinking)','GPT-Image-2.5 Sunburst'],
+ sets:[
+  {key:'t2iElo',tab:'文生圖・Elo',kind:'elo',title:'文字生成圖片（人類偏好 Elo，越高越好）',groups:[['視覺設計','Visual Design',[1015,993,1012]],['色彩控制','Color Control',[1033,879,1146]],['字型控制','Font Control',[1034,926,1045]],['分層 SVG','Layered SVG',[1093,null,994]]],
+   note:'NB3 在「分層 SVG」大幅領先；但「色彩控制」與「字型控制」這兩項，GPT-Image-2.5 Sunburst 的分數比較高。'},
+  {key:'t2iAR',tab:'文生圖・自動評分',kind:'score',title:'文字生成圖片（自動評分 AR，0–1）',groups:[['世界知識','World Knowledge',[.776,.600,.738]],['文字渲染','Text Rendering',[.716,.592,.652]],['透明背景','Transparency',[.930,.429,.922]],['代理式思考','Agentic Thinking',[.601,.201,.450]]],
+   note:'四項都是 NB3 最高；「透明背景」比上一代 2.1 提升超過一倍。'},
+  {key:'edElo',tab:'編輯・Elo',kind:'elo',title:'圖片編輯（人類偏好 Elo，越高越好）',groups:[['角色一致性','Character Consistency',[1053,960,1016]],['遮罩／筆刷編輯','Mask/Ink-Based Editing',[1072,972,1065]],['圖層拆分','Layer Decomposition',[1109,null,997]],['商品一致性','Product Consistency',[1053,979,1003]],['風格化','Stylization',[1040,1098,970]]],
+   note:'五項中四項由 NB3 領先；唯一例外是「風格化」，上一代 2.1 反而最高。'},
+  {key:'edAR',tab:'編輯・自動評分',kind:'score',title:'圖片編輯（精準編輯分數 Precise Edit Score）',groups:[['精準編輯分數','Precise Edit Score',[.824,.701,.794]]],
+   note:'NB3 0.824，高於 GPT-Image-2.5 Sunburst 的 0.794 與 2.1 的 0.701。'}]
+};
+
+/* ============ card builders ============ */
+const cards=[]; // {id,title,group,html,init}
+const add=(id,title,group,html,init)=>cards.push({id,title,group,html,init});
+const head=(n,k,t,sub)=>`<div><div class="kicker">${n?`<span class="num en">${n}</span>`:''}${k}</div><h2>${t}${sub?`<small>${sub}</small>`:''}</h2></div>`;
+const tip=t=>`<div class="tip">${t}</div>`;
+
+// generic carousel: items -> {media, cap, sub, inputs}
+function carousel(items,{contain=false}={}){
+  const slides=items.map(it=>`<div class="slide"><div class="media${contain?' contain':''}">${it.media}</div></div>`).join('');
+  const meta=JSON.stringify(items.map(it=>({cap:it.cap,sub:it.sub||'',inputs:it.inputs||null,inLabel:it.inLabel||'輸入素材'})));
+  return `<div class="car" data-meta='${meta.replace(/'/g,'&#39;')}'>
+    <div class="strip">${slides}</div>
+    <div class="ctrl"><div class="dots">${items.map((_,i)=>`<i data-i="${i}"></i>`).join('')}</div>
+      <div class="arrows"><button data-d="-1" aria-label="上一個">‹</button> <button data-d="1" aria-label="下一個">›</button></div></div>
+    <div class="capbox"></div></div>`;
+}
+
+/* 1 cover */
+add('cover','封面','開場',`
+ <video class="bgv" muted loop playsinline autoplay preload="auto" data-src="${VID(D.hero)}" poster="${IMG(D.cta,720)}"></video>
+ <div class="badge en">Google DeepMind · 圖像模型</div>
+ <h1 class="en">Nano<br>Banana <span style="color:var(--banana)">3</span></h1>
+ <p style="font-size:calc(var(--W)*.045);font-weight:700;line-height:1.45">Google 目前最強、最精準的圖像模型。<br>先把點子畫出來，再「點哪改哪」。</p>
+ <p class="muted">這一頁把官網的所有重點與範例整理成中文：互動編輯、SVG 向量、八大能力、七種工作流程、四個創作者作品、合作夥伴評價與評測數據。</p>
+ <div class="swipe"><span>↓</span> 往上滑開始（電腦可用鍵盤 ↑↓）</div>`);
+
+/* 2 TOC (filled later) */
+add('toc','目錄','開場',`${head('','CONTENTS','今天要講的 <span style="color:var(--banana)">23</span> 件事')}<div class="toc grow" id="toc1"></div>`);
+
+/* 3 one-liner summary */
+add('summary','三句話看懂','開場',`${head('','TL;DR','三句話看懂 Nano Banana 3')}
+ <div class="grid2" style="grid-template-columns:1fr">
+  <div class="mini"><b>① 生成之後還能「互動編輯」</b><span>點、拖、塗鴉或打字，只改圖裡你要的那一塊；還能把平面圖拆成圖層、改品牌色和字型。</span></div>
+  <div class="mini"><b>② 可以輸出「向量 SVG」</b><span>在 API 或 Google Flow 要 SVG，就得到可編輯文字、會跟著移動的光影與陰影的分層檔案。</span></div>
+  <div class="mini"><b>③ 更準、更清楚、更一致</b><span>懂真實世界、文字銳利、角色與商品前後一致，輸出 2K／4K／8K，一句話就能換長寬比。</span></div>
+ </div>
+ <div class="media"><video muted loop playsinline preload="none" data-src="${VID(D.film)}"></video></div>
+ <div class="src">↑ 官網宣傳短片（循環版）</div>
+ ${tip('把它想成「會畫圖的 Photoshop」：以前 AI 改一個地方整張圖都會變，現在可以只動一塊。')}`);
+
+/* 4 edit part */
+add('edit','只改你要的部分','互動編輯',`${head('1','INTERACTIVE EDITING','只改你要的部分','點一下、拖一下、塗一筆或打一句話')}
+ <div class="media xf" id="frogBox"><img id="frogA" alt="青蛙王子場景"><img id="frogB" class="hide" alt=""></div>
+ <div><div class="row-label">選一個材質，只有青蛙會變（注意鏡子裡的倒影也跟著變）</div>
+  <div class="chips" id="frogMat"></div></div>
+ <div><div class="row-label">再試試移動場景裡的小物件</div><div class="chips" id="frogPos"></div></div>
+ ${tip('重點是「其他東西都沒變」：燭台、蘭花、背景完全一樣，只有被選到的青蛙換了材質，連鏡中倒影都正確。')}
+ <div class="src">官網註明：互動編輯畫面為用 Nano Banana 3 預先生成的結果模擬。</div>`,
+ ()=>{
+  const mats=[['green','綠色原版','#4f8a3a'],['red_spots','紅點','#d33'],['porcelain','白瓷','#f2f2f2'],['orchid','蘭花紫','#c86fb7'],['chrome','鏡面鉻','#b8c0c8'],['gold','黃金','#d4a52b'],['plush','絨毛','#8bb36b']];
+  let m='green',p=0,front=true;const A=document.getElementById('frogA'),B=document.getElementById('frogB');
+  A.src=IMG(D.edit.green[0]);
+  const show=()=>{const url=IMG(D.edit[m][p]);const [on,off]=front?[B,A]:[A,B];on.onload=()=>{on.classList.remove('hide');off.classList.add('hide')};on.src=url;front=!front};
+  const mk=(el,list,cb,cur)=>{el.innerHTML=list.map(x=>`<button class="chip${x[0]===cur?' on':''}" data-k="${x[0]}">${x[2]?`<span class="sw" style="background:${x[2]}"></span>`:''}${x[1]}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;el.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));cb(b.dataset.k)}};
+  mk(document.getElementById('frogMat'),mats,k=>{m=k;show()},'green');
+  mk(document.getElementById('frogPos'),[['0','位置 A',''],['1','位置 B','']],k=>{p=+k;show()},'0');
+ });
+
+/* 5 layers */
+add('layers','拆成圖層','互動編輯',`${head('2','LAYERS','把任何一張圖拆成圖層','背景、每個元素、文字，各自獨立')}
+ <div class="media layers" id="lyBox"><div class="stack" id="lyStack"></div></div>
+ <div class="chips"><button class="chip on" id="lyExplode">🧩 拆開來看</button><button class="chip" id="lyAll">全部顯示</button></div>
+ <div><div class="row-label">點圖層名稱可以開／關（就像真的圖層面板）</div><div class="chips" id="lyList"></div></div>
+ ${tip('一張「扁平」的照片被拆成 9 層：天空、山、丘陵、草地、石頭、馬鞍、人物、野花、帽子。每層都是透明背景，可以搬動、刪除或單獨匯出。')}`,
+ ()=>{
+  const st=document.getElementById('lyStack'),n=D.layers.length;
+  st.innerHTML=D.layers.map((l,i)=>`<img src="${IMG(l[1],1080)}" alt="${l[0]}" data-i="${i}" style="z-index:${i}" referrerpolicy="no-referrer">`).join('');
+  const imgs=[...st.querySelectorAll('img')];const box=document.getElementById('lyBox');
+  const place=()=>imgs.forEach((im,i)=>im.style.transform=box.classList.contains('exploded')?`translateZ(${(i-(n-1)/2)*26}px)`:'none');
+  const ex=document.getElementById('lyExplode');
+  ex.onclick=()=>{box.classList.toggle('exploded');ex.classList.toggle('on',box.classList.contains('exploded'));ex.textContent=box.classList.contains('exploded')?'🖼 合回一張':'🧩 拆開來看';place()};
+  ex.classList.remove('on');
+  const list=document.getElementById('lyList');
+  list.innerHTML=D.layers.map((l,i)=>`<button class="chip on" data-i="${i}">${i+1}. ${l[0]}</button>`).reverse().join('');
+  list.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;b.classList.toggle('on');imgs[+b.dataset.i].classList.toggle('off',!b.classList.contains('on'))};
+  document.getElementById('lyAll').onclick=()=>{list.querySelectorAll('.chip').forEach(c=>c.classList.add('on'));imgs.forEach(i=>i.classList.remove('off'))};
+  // auto explode once when first shown
+  box._onShow=()=>{if(!box._done){box._done=1;setTimeout(()=>ex.click(),500)}};
+ });
+
+/* 6 brand */
+add('brandfont','品牌色與字型','互動編輯',`${head('3','STAY ON BRAND','品牌色、字型一次換好','用色碼 (hex) 指定顏色、用提示詞指定字型風格')}
+ <div class="media xf"><img id="fA" alt="唱片封套"><img id="fB" class="hide" alt=""></div>
+ <div><div class="row-label">字型</div><div class="chips" id="fFont"></div></div>
+ <div><div class="row-label">封套顏色</div><div class="chips" id="fColor"></div></div>
+ ${tip('4 種字型 × 4 種顏色 = 16 種版本，手、唱片箱、光線、構圖完全不動。做品牌提案時可以一次給客戶看很多版本。')}`,
+ ()=>{
+  const fonts=[['instrument_serif','Instrument Serif'],['phudu_black','Phudu Black'],['averia_serif_libre','Averia Serif'],['playwrite','Playwrite 手寫']];
+  const cols=[['cream','奶油白','#efe6cf'],['ochre','赭黃','#c9932e'],['lavender','薰衣草','#b7a6d9'],['lime','萊姆綠','#c4dc4b']];
+  let f='instrument_serif',c='cream',front=true;const A=document.getElementById('fA'),B=document.getElementById('fB');A.src=IMG(D.fonts[f][c]);
+  const show=()=>{const [on,off]=front?[B,A]:[A,B];on.onload=()=>{on.classList.remove('hide');off.classList.add('hide')};on.src=IMG(D.fonts[f][c]);front=!front};
+  const mk=(el,list,cb,cur)=>{el.innerHTML=list.map(x=>`<button class="chip${x[0]===cur?' on':''}" data-k="${x[0]}">${x[2]?`<span class="sw" style="background:${x[2]}"></span>`:''}${x[1]}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;el.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.k)}};
+  mk(document.getElementById('fFont'),fonts,k=>{f=k;show()},f);mk(document.getElementById('fColor'),cols,k=>{c=k;show()},c);
+ });
+
+/* 7 precision */
+add('precision','逐步微調','互動編輯',`${head('4','PRECISION EDITING','不用重來，一步一步改','同一個元素可以一改再改，其他部分保持一致')}
+ <div class="media"><video muted loop playsinline preload="none" data-src="${VID(D.precision)}"></video></div>
+ <p>以前用 AI 修圖常遇到「改了 A，B 也跑掉」，只好整張重生。Nano Banana 3 可以針對單一元素反覆調整，場景其他部分維持不變。</p>
+ ${tip('這就是「對話式修圖」：像跟設計師說「再亮一點」「換個顏色」，一路改到滿意，不用每次從頭來。')}`);
+
+/* 8 svg */
+add('svg','向量圖形 SVG','向量圖形',`${head('5','VECTOR GRAPHICS','輸出向量 SVG：圖片變成可編輯的設計檔','在 API 或 Google Flow 要求 SVG 輸出')}
+ ${carousel(D.svg.map((s,i)=>({media:vid(s[0]),cap:`<span class="n">0${i+1}</span>${s[1]}`,sub:s[2]})))}
+ ${tip('一般 AI 圖是「一張死的點陣圖」；SVG 是分層、可改字的設計檔，丟進設計軟體還能繼續編，而且光影會懂場景。')}`);
+
+/* 9-16 capabilities */
+add('realworld','真實世界知識','八大能力',`${head('6','CAPABILITY 1/8','真實世界知識','地點、物體照真實樣子畫；圖表與資訊圖更準確')}
+ ${carousel(D.realworld.map((r,i)=>({media:img(r[0],r[1]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2]})))}
+ ${tip('官網的提示詞很值得學：先寫比例與鏡頭，再用「x=18–50%」這種百分比座標擺位置，最後列出光線方向與「不要什麼」。')}`);
+
+add('brand','品牌與風格控制','八大能力',`${head('7','CAPABILITY 2/8','精準的品牌與風格控制','把一套設計從一張圖帶到下一張，忠於品牌系統')}
+ ${carousel(D.brand.map((r,i)=>({media:img(r[0],r[1]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2],inputs:r[3]})))}
+ ${tip('給它一張參考圖＋色票，就能延伸出整套品牌周邊（名片、包裝、文具…），顏色與圖形語彙一致。')}`);
+
+add('loc','翻譯與在地化','八大能力',`${head('8','CAPABILITY 3/8','翻譯與在地化','把圖裡的文字換成別種語言，版面不用重做')}
+ ${carousel(D.loc.map((r,i)=>({media:vid(r[0]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2]})))}
+ ${tip('影片會自動輪播不同語言版本。對做跨國行銷的人：一張主視覺，多國語言版一次完成。')}`);
+
+add('subject','主體一致性','八大能力',`${head('9','CAPABILITY 4/8','主體一致性','故事角色、商品樣品，換角度換場景都是同一個')}
+ ${carousel(D.subject.map((r,i)=>({media:img(r[0],r[1]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2],inputs:r[3]})))}
+ ${tip('第 4 張最厲害：一次丟 10 張素材（人、衣服、配件、場景），它全部正確組合在一張照片裡。')}`);
+
+add('quality','高品質畫面','八大能力',`${head('10','CAPABILITY 5/8','高品質畫面','控制光線、鏡頭、材質與細節，高解析度下也撐得住')}
+ ${carousel(D.quality.map((r,i)=>({media:img(r[0],r[1]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2]})))}
+ ${tip('這組全是單純「好看」的示範：微距花朵、鳥類、爬蟲的鱗片，細節密度很高。')}`);
+
+add('text','清晰文字渲染','八大能力',`${head('11','CAPABILITY 6/8','清晰的文字渲染','不同大小、風格的文字都銳利，海報、標籤、圖表都讀得出來')}
+ ${carousel(D.text.map((r,i)=>({media:img(r[0],r[1]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2]})))}
+ ${tip('早期 AI 最怕寫字，常出現亂碼；現在連包裝上的小字、葡萄牙文的重音符號都正確。')}`);
+
+add('res','2K / 4K / 8K','八大能力',`${head('12','CAPABILITY 7/8','可直接上線的解析度','穩定輸出 2K、4K、8K')}
+ ${carousel(D.res.map((r,i)=>({media:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;height:100%">${img(r[0][0],r[1],1080)}${img(r[0][1],r[1]+' 局部放大',1080)}</div>`,cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2]})))}
+ ${tip('8K 代表可以印大圖輸出、做看板，不必再找放大工具補畫質。ComfyUI 說大約一分鐘就能出一張真 8K。')}`);
+
+add('resize','一句話改尺寸','八大能力',`${head('13','CAPABILITY 8/8','一句話換長寬比','直式社群貼文 ↔ 寬螢幕背景，直橫互換')}
+ ${carousel(D.resize.map((r,i)=>({media:img(r[0],r[1]),cap:`<span class="n">${i+1}</span>${r[1]}`,sub:r[2]})),{contain:true})}
+ ${tip('同一個素材要發 IG 限動（9:16）、貼文（1:1）、YouTube 封面（16:9），一句提示詞就重新構圖。')}`);
+
+/* 17 workflows */
+add('workflows','七種創作工作流程','實際應用',`${head('14','WORKFLOWS','為真實創作流程打造','從第一張草圖到完成品')}
+ ${carousel(D.workflows.map((r,i)=>({media:vid(r[1],r[0]),cap:`<span class="n">${i+1}/7</span>${r[2]}`,sub:r[3]})))}
+ ${tip('挑一兩個最貼近朋友工作的講：做建築的看「建築預覽」，做電商的看「貼紙」和「紙模型」。')}`);
+
+/* 18 creators */
+add('creators','創作者作品','實際應用',`${head('15','CREATOR DEMOS','創作者已經在做的作品','設計師與開發者的實際作品')}
+ ${carousel(D.creators.map((r,i)=>({media:vid(r[1],r[0]),cap:`<span class="n">${i+1}</span>${r[2]} <span class="muted en" style="font-weight:500">by ${r[3]}</span>`,sub:r[4]})))}
+ ${tip('這些都不是單張圖，而是「做成產品」：可安裝的字型、可組裝的轉盤、可玩的遊戲、可逛的博物館。')}`);
+
+/* 19 partners */
+add('partners','合作夥伴怎麼說','實際應用',`${head('16','PARTNERS','10 家合作夥伴怎麼說','以下為中文重點摘譯，原文見官網')}
+ <div class="car" id="qcar"><div class="strip">${D.partners.map(p=>`<div class="slide"><div class="qbox"><div class="kicker en" style="margin-bottom:.6em">${p[0]}</div><div class="quote">${p[3]}</div><div class="who"><b>${p[1]}</b>・${p[2]}</div></div></div>`).join('')}</div>
+ <div class="ctrl"><div class="dots">${D.partners.map((_,i)=>`<i data-i="${i}"></i>`).join('')}</div><div class="arrows"><button data-d="-1">‹</button> <button data-d="1">›</button></div></div></div>
+ <div class="chips" id="qnames">${D.partners.map((p,i)=>`<button class="chip" data-i="${i}">${p[0]}</button>`).join('')}</div>
+ ${tip('夥伴們反覆提到的關鍵字：精準、一致、透明背景、8K、速度。這也是這一代最大的賣點。')}`);
+
+/* 20 eval */
+add('eval','評測數據','評測與安全',`${head('17','EVALUATIONS','評測數據','與上一代 Nano Banana 2.1 及 GPT-Image-2.5 Sunburst 比較')}
+ <div class="chips" id="evTabs">${EVAL.sets.map((s,i)=>`<button class="chip${i?'':' on'}" data-i="${i}">${s.tab}</button>`).join('')}<button class="chip" id="evTable">表格</button></div>
+ <div class="viz grow" id="evViz" style="overflow:auto"></div>
+ <div class="p" id="evNote" style="font-size:calc(var(--W)*.032)"></div>
+ ${tip('誠實地說：NB3 不是每項都第一。色彩與字型控制輸給 GPT-Image-2.5，風格化輸給自家上一代；但圖層、SVG、透明背景、一致性是壓倒性領先。')}`,
+ ()=>{
+  const cols=['var(--s1)','var(--s2)','var(--s3)'];let cur=0,table=false;
+  const viz=document.getElementById('evViz'),note=document.getElementById('evNote'),tt=document.getElementById('tt');
+  const fmt=(v,k)=>v==null?'—':(k==='elo'?v:v.toFixed(3));
+  const render=()=>{const s=EVAL.sets[cur];note.textContent='👉 '+s.note;
+   const lo=s.kind==='elo'?800:0,hi=s.kind==='elo'?1200:1;
+   const leg=`<div class="legend">${EVAL.models.map((m,i)=>`<span><i style="background:${cols[i]}"></i>${m}</span>`).join('')}</div>`;
+   if(table){viz.innerHTML=`<div style="font-weight:700;font-size:calc(var(--W)*.03);margin-bottom:.5em">${s.title}</div><table class="t"><tr><th>項目</th><th>NB 3</th><th>NB 2.1</th><th>GPT-Image-2.5</th></tr>${s.groups.map(g=>`<tr><td>${g[0]}</td>${g[2].map(v=>`<td>${fmt(v,s.kind)}</td>`).join('')}</tr>`).join('')}</table>`;return}
+   viz.innerHTML=`<div style="font-weight:700;font-size:calc(var(--W)*.03);margin-bottom:.5em">${s.title}</div>${leg}`+s.groups.map(g=>{const best=Math.max(...g[2].filter(v=>v!=null));return `<div class="grp"><div class="gl">${g[0]} <em class="en">${g[1]}</em></div>${g[2].map((v,i)=>`<div class="bar" data-tt="${EVAL.models[i]}｜${g[0]}：${fmt(v,s.kind)}${v===best?'（最高）':''}"><div class="track">${v==null?`<span class="na">未支援／無資料</span>`:`<div class="fill" style="width:0;background:${cols[i]}" data-w="${((v-lo)/(hi-lo)*100).toFixed(1)}"></div>`}</div><span class="v">${v==null?'':fmt(v,s.kind)}</span></div>`).join('')}</div>`}).join('')+`<div class="axisnote">${s.kind==='elo'?'Elo 是相對分數（類似棋賽積分），橫軸從 800 起算以便比較差距；誤差約 ±10–20。':'分數 0–1，橫軸從 0 起算。'}來源：官網評測圖表。</div>`;
+   requestAnimationFrame(()=>viz.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+  };
+  document.getElementById('evTabs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.id==='evTable'){table=!table;b.classList.toggle('on',table)}else{cur=+b.dataset.i;document.querySelectorAll('#evTabs .chip[data-i]').forEach(c=>c.classList.toggle('on',c===b))}render()};
+  viz.addEventListener('pointermove',e=>{const b=e.target.closest('.bar');if(!b){tt.style.opacity=0;return}tt.textContent=b.dataset.tt;tt.style.opacity=1;tt.style.left=(e.clientX+12)+'px';tt.style.top=(e.clientY-36)+'px'});
+  viz.addEventListener('pointerleave',()=>tt.style.opacity=0);
+  render();
+  viz._onShow=render;
+ });
+
+/* 21 safety */
+add('safety','安全與浮水印','評測與安全',`${head('18','SAFETY','安全措施與 SynthID 浮水印')}
+ <div class="mini"><b>🧹 訓練資料把關</b><span>大量過濾與資料標註，降低資料中的有害內容與產生有害輸出的機率。</span></div>
+ <div class="mini"><b>🧪 紅隊測試與評估</b><span>針對內容安全（包含兒童安全）與族群呈現做紅隊演練與評測，與 Google 其他前沿模型採用同樣的防護。</span></div>
+ <div class="mini"><b>🔏 SynthID 隱形浮水印</b><span>Gemini 產生或編輯的所有圖片都嵌入人眼看不見的 SynthID 浮水印，可以用來偵測圖片是否由 AI 產生或修改過。</span></div>
+ <div class="grow"></div>
+ ${tip('朋友常問「那假圖怎麼辦？」——答案是 SynthID：看不出來，但工具驗得出來。')}
+ <div class="src">了解 SynthID：<a href="https://deepmind.google/models/synthid/" target="_blank" rel="noopener">deepmind.google/models/synthid</a></div>`);
+
+/* 22 where */
+const prods=[['Gemini','最簡單：直接在 Gemini App 用','https://gemini.google.com/app'],['Google 搜尋 AI 模式','在搜尋裡直接生成','https://www.google.com/webhp'],['Google Flow','給創作者的 AI 創意工作室（可輸出 SVG）','https://flow.google/'],['Gemini Notebook','研究與思考夥伴','https://notebooklm.google/'],['Google Pics','用 Google 最先進的 AI 做圖、修圖','https://docs.google.com/images/create'],['Google Antigravity','代理優先的開發平台','https://antigravity.google/'],['Gemini API','開發者整合（可要求 SVG）','https://ai.google.dev/gemini-api/docs/models'],['Google AI Studio','從提示詞到產品最快的路','https://aistudio.google.com/prompts/new_chat?model=gemini-nano-banana-3'],['Gemini 企業版','結合公司資料使用','https://gemini.google/business']];
+add('where','去哪裡用','開始使用',`${head('19','TRY IT','在哪裡可以用？')}
+ <div class="prods">${prods.map(p=>`<a href="${p[2]}" target="_blank" rel="noopener"><b>${p[0]} ↗</b><span>${p[1]}</span></a>`).join('')}</div>
+ <div class="src">合作平台也陸續整合：Adobe Firefly、Figma Weave、ComfyUI、Picsart、Freepik/Magnific、FLORA、Pixelcut 等。</div>
+ ${tip('現場示範最快：打開 Gemini，上傳一張照片，說「把背景換成夜晚的海邊，人不要動」。')}`);
+
+/* 23 end */
+add('end','結尾','開始使用',`
+ <div class="media"><img src="${IMG(D.cta,1080)}" alt="Nano Banana 3 生成的彩色客廳" referrerpolicy="no-referrer"></div>
+ ${head('','WRAP-UP','一句話總結')}
+ <p style="font-size:calc(var(--W)*.046);font-weight:700;line-height:1.5">Nano Banana 3 讓 AI 圖片從「抽卡」變成「可以精修的設計稿」：<span style="color:var(--banana)">能拆圖層、能出 SVG、能點哪改哪。</span></p>
+ <div class="cta"><a class="btn" href="https://gemini.google.com/app" target="_blank" rel="noopener">在 Gemini 試試</a><a class="btn ghost" href="${OFFICIAL}" target="_blank" rel="noopener">看官網原文 ↗</a></div>
+ <div class="grow"></div>
+ <div class="src">本頁為非官方中文導讀，內容整理自 Google DeepMind 官網（${OFFICIAL}），所有圖片與影片皆直接嵌入官方來源，版權屬 Google DeepMind。合作夥伴評語為中文摘譯。整理日期：2026-12-09。</div>`);
+
+/* ============ render ============ */
+const deck=document.getElementById('deck');
+deck.innerHTML=cards.map((c,i)=>`<section class="card${c.id==='cover'?' hero':''}" id="${c.id}" data-i="${i}">${c.html}</section>`).join('');
+const tocHTML=cards.map((c,i)=>`<a href="#${c.id}" data-go="${i}"><span class="i">${String(i+1).padStart(2,'0')}</span>${c.title}<span class="g">${c.group}</span></a>`).join('');
+document.getElementById('toc1').innerHTML=tocHTML;document.getElementById('toc2').innerHTML=tocHTML;
+document.querySelectorAll('.toc').forEach(t=>t.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();go(+a.dataset.go);document.getElementById('menu').classList.remove('open')});
+cards.forEach(c=>c.init&&c.init());
+
+/* carousels */
+document.querySelectorAll('.car').forEach(car=>{
+  const strip=car.querySelector('.strip'),dots=[...car.querySelectorAll('.dots i')],capbox=car.querySelector('.capbox');
+  const meta=car.dataset.meta?JSON.parse(car.dataset.meta):null;let idx=-1;
+  const set=i=>{if(i===idx)return;idx=i;dots.forEach((d,j)=>d.classList.toggle('on',j===i));
+    if(meta&&capbox){const m=meta[i];capbox.innerHTML=`<div class="cap">${m.cap}</div>${m.sub?`<div class="sub">${m.sub}</div>`:''}${m.inputs?`<div class="inputs"><span class="lab">${m.inLabel} ${m.inputs.length} 張</span>${m.inputs.map(u=>`<img src="${IMG(u,240)}" alt="輸入素材" loading="lazy" referrerpolicy="no-referrer">`).join('')}<span class="plus">→ 上圖</span></div>`:''}`}
+    const q=car.closest('.card').querySelector('#qnames');if(q)q.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j===i));};
+  const goTo=i=>{i=(i+dots.length)%dots.length;strip.scrollTo({left:i*strip.clientWidth,behavior:'smooth'})};
+  car._go=d=>goTo(idx+d);
+  strip.addEventListener('scroll',()=>set(Math.round(strip.scrollLeft/strip.clientWidth)),{passive:true});
+  car.querySelectorAll('.arrows button').forEach(b=>b.onclick=()=>goTo(idx+ +b.dataset.d));
+  dots.forEach(d=>d.onclick=()=>goTo(+d.dataset.i));
+  const q=car.closest('.card').querySelector('#qnames');if(q)q.onclick=e=>{const b=e.target.closest('.chip');if(b)goTo(+b.dataset.i)};
+  set(0);
+});
+
+/* video lazy play */
+const vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
+  if(e.isIntersecting){if(!v.src&&v.dataset.src){v.src=v.dataset.src}v.play().catch(()=>{})}else{v.pause()}}),{threshold:.35});
+document.querySelectorAll('video').forEach(v=>vio.observe(v));
+
+/* page tracking */
+const count=document.getElementById('count'),prog=document.getElementById('prog');let page=0;
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){page=+e.target.dataset.i;count.textContent=`${page+1} / ${cards.length}`;prog.style.width=((page+1)/cards.length*100)+'%';
+  e.target.querySelectorAll('[id]').forEach(el=>el._onShow&&el._onShow());history.replaceState(null,'','#'+e.target.id)}}),{root:deck,threshold:.6});
+document.querySelectorAll('.card').forEach(c=>cio.observe(c));
+function go(i){i=Math.max(0,Math.min(cards.length-1,i));deck.scrollTo({top:i*deck.clientHeight,behavior:'smooth'})}
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
+  if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(page+1)}
+  else if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(page-1)}
+  else if(e.key==='Home'){go(0)}else if(e.key==='End'){go(cards.length-1)}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const car=document.querySelectorAll('.card')[page].querySelector('.car');if(car){e.preventDefault();car._go(e.key==='ArrowRight'?1:-1)}}
+});
+document.getElementById('menuBtn').onclick=()=>document.getElementById('menu').classList.add('open');
+document.getElementById('menuClose').onclick=()=>document.getElementById('menu').classList.remove('open');
+// deep link
+if(location.hash){const i=cards.findIndex(c=>'#'+c.id===location.hash);if(i>0)requestAnimationFrame(()=>deck.scrollTo({top:i*deck.clientHeight}))}
+// cover video kick
+const hv=document.querySelector('.hero .bgv');hv.src=hv.dataset.src;hv.play().catch(()=>{});
+</script>
+</body>
+</html>
